@@ -63,18 +63,18 @@
     font-size:15px;font-weight:600;letter-spacing:.06em;
     background:#f2f5ff;color:#1f4bd8;border-radius:8px;padding:6px 12px;
   }
-  .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+  .actions{display:flex;flex-direction:column;gap:9px;margin-top:14px}
   .btn{
     appearance:none;border:1px solid var(--line);background:#fff;color:var(--text);
     border-radius:10px;padding:11px 10px;font-size:14px;font-weight:500;
     font-family:inherit;cursor:pointer;transition:background .15s,border-color .15s;
-    text-align:center;text-decoration:none;
+    text-align:center;text-decoration:none;display:block;width:100%;
   }
   .btn:hover{background:#f7f8fa}
   .btn:active{transform:translateY(.5px)}
-  .btn.primary{background:#14161a;border-color:#14161a;color:#fff;grid-column:1 / -1}
+  .btn.primary{background:#14161a;border-color:#14161a;color:#fff}
   .btn.primary:hover{background:#23262d}
-  .btn.open{grid-column:1 / -1;background:#fff;color:#374151}
+  .btn.open{background:#fff;color:#374151}
   .alert{
     display:none;gap:10px;align-items:flex-start;
     background:#fff1f2;border:1px solid #f9c4ca;color:#a41922;
@@ -233,20 +233,6 @@
       copy(txt, '已复制全部内容');
     });
     actions.appendChild(bAll);
-
-    var bLink = el('button', 'btn', '复制链接');
-    bLink.type = 'button';
-    if (dead) bLink.disabled = true;
-    bLink.addEventListener('click', function () { if (!dead) copy(item.url, '链接已复制'); });
-    actions.appendChild(bLink);
-
-    if (item.pwd) {
-      var bPwd = el('button', 'btn', '复制提取码');
-      bPwd.type = 'button';
-      if (dead) bPwd.disabled = true;
-      bPwd.addEventListener('click', function () { if (!dead) copy(item.pwd, '提取码已复制'); });
-      actions.appendChild(bPwd);
-    }
 
     var aOpen = el('a', 'btn open', dead ? '打开看看（可能已失效）' : '打开网盘');
     aOpen.href = item.url;
