@@ -1,15 +1,12 @@
-# 网盘分享链接自检（Windows PowerShell 7）
-# 用法：
-#   pwsh -File check-links.ps1                                  # 默认读同目录 links.json
-#   pwsh -File check-links.ps1 -JsonPath "D:\xxx\links.json"   # 检查任意 links.json
-# 判定：
-#   百度网盘  404 或跳错误页 = 失效；跳 /share/init = 正常（需提取码）
-#   夸克网盘  调分享 token 接口：code 0 正常 / 41006 失效 / 41007 提取码错 / 41008 需补提取码
-#   其他站点  只看 HTTP 状态码
-# 全部正常退出码 0，有异常退出码 1
+# 网盘分享链接自检脚本
+# 用法：pwsh -File check-links.ps1                                   # 默认读同目录 links.json
+#      pwsh -File check-links.ps1 -JsonPath "D:\xxx\links.json"      # 检查指定文件
+#      pwsh -File check-links.ps1 -WriteBack                          # 把状态写回 links.json（status / statusText / checkedAt）
+# 结果：每行一个链接的状态 + 末尾汇总；全部正常时退出码 0，否则 1
 
 param(
-    [string]$JsonPath = (Join-Path $PSScriptRoot 'links.json')
+    [string]$JsonPath = (Join-Path $PSScriptRoot 'links.json'),
+    [switch]$WriteBack   # 把检测结果写回 links.json（status / statusText / checkedAt）
 )
 
 $ErrorActionPreference = 'SilentlyContinue'
@@ -105,11 +102,26 @@ foreach ($item in $links) {
         default         { $res = Test-GenericLink -Url $url }
     }
 
+    # 状态三档：ok 正常 / warn 链接在但需补提取码 / invalid 失效
+    $state = if ($res.ok) { 'ok' }
+             elseif ($res.text -like '需补提取码*') { 'warn' }
+             else { 'invalid' }
+    $item | Add-Member -NotePropertyName status -NotePropertyValue $state -Force
+    $item | Add-Member -NotePropertyName statusText -NotePropertyValue $res.text -Force
+
     if (-not $res.ok) { $bad++ }
     $color = if ($res.ok) { 'Green' } else { 'Red' }
     $name = if ($item.name) { $item.name } else { $host_ }
     Write-Host ("  {0,-10}" -f $name) -NoNewline
     Write-Host $res.text -ForegroundColor $color
+}
+
+if ($WriteBack) {
+    $data | Add-Member -NotePropertyName checkedAt -NotePropertyValue (Get-Date -Format 'yyyy-MM-dd HH:mm') -Force
+    $json = $data | ConvertTo-Json -Depth 8
+    [IO.File]::WriteAllText($JsonPath, $json, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host ""
+    Write-Host "已写回状态到 $([IO.Path]::GetFileName($JsonPath))" -ForegroundColor Yellow
 }
 
 Write-Host ("-" * 66)
